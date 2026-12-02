@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { bytes, compareReports, consumerSize, staticGraph, staticImports } from '../scripts/size.js';
+import { bytes, compareReports, consumerSize, measure, staticGraph, staticImports } from '../scripts/size.js';
 
 test('size graphs follow imports/reexports once even through cycles and shared entries', () => {
     const sources = new Map([
@@ -23,6 +23,11 @@ test('size graphs follow imports/reexports once even through cycles and shared e
     assert.ok(size.brotli < size.raw);
 });
 
+test('reactivity subpath avoids importing the main app entry', () => {
+    const graph = staticGraph([resolve('dist/reactivity.js')]);
+    assert.equal([...graph.keys()].some(path => path === resolve('dist/index.js')), false);
+});
+
 test('minified npm consumers tree-shake main exports as effectively as their utility subpaths', async () => {
     for (const [entry, symbols] of [['reactivity', ['signal', 'effect']], ['http', ['http']], ['inputs', ['validate']]]) {
         const main = await consumerSize([['main', symbols]]);
@@ -31,6 +36,14 @@ test('minified npm consumers tree-shake main exports as effectively as their uti
         assert.ok(main.raw > 0);
         assert.equal(main.files, 1);
     }
+});
+
+test('size report records the active consumer bundler and target', async () => {
+    const report = await measure();
+    assert.ok(report.settings.rolldown);
+    assert.ok(report.settings.esbuild);
+    assert.equal(report.settings.consumerTarget, 'es2020');
+    assert.ok(report.consumers['app-main'].raw > 0);
 });
 
 test('size comparisons report every metric independently and reject missing scenarios', () => {

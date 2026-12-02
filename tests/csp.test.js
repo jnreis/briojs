@@ -2,27 +2,63 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
+import ts from 'typescript';
 import { evaluate, execute, assign } from '@jnreis/briojs/csp';
 
 const dist = name => readFileSync(new URL(`../dist/${name}`, import.meta.url), 'utf8');
 const cspBundle = dist('brio.csp.min.js');
 const cspDevBundle = dist('brio.csp.dev.min.js');
-const evalPattern = /new Function|\bFunction\(|\beval\(/;
+const compilerCalls = source => {
+    const calls = [];
+    const visit = node => {
+        if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
+            const callee = node.expression;
+            const name = ts.isIdentifier(callee)
+                ? callee.text
+                : ts.isPropertyAccessExpression(callee)
+                    ? callee.name.text
+                    : ts.isElementAccessExpression(callee) && ts.isStringLiteral(callee.argumentExpression)
+                        ? callee.argumentExpression.text
+                        : undefined;
+            if (name === 'Function' || name === 'eval') {
+                calls.push(ts.isNewExpression(node) ? `new ${name}` : `${name}()`);
+            }
+        }
+        ts.forEachChild(node, visit);
+    };
+    visit(ts.createSourceFile('bundle.js', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS));
+    return calls;
+};
+
+const assertNoCompilerCalls = (source, file) =>
+    assert.deepEqual(compilerCalls(source), [], `${file} must not compile JavaScript source`);
+
+test('CSP compilation scan ignores comments but detects executable constructors', () => {
+    assert.deepEqual(compilerCalls('/* new Function */ const value = 1;'), []);
+    for (const source of [
+        'new Function("return 1")',
+        'Function("return 1")',
+        'eval("1")',
+        'globalThis.eval("1")',
+        'new globalThis.Function("return 1")',
+    ]) assert.notDeepEqual(compilerCalls(source), [], source);
+});
 
 test('CSP bundles and the CSP module graph never compile code', () => {
-    assert.doesNotMatch(cspBundle, evalPattern);
-    assert.doesNotMatch(cspDevBundle, evalPattern);
+    assertNoCompilerCalls(cspBundle, 'brio.csp.min.js');
+    assertNoCompilerCalls(cspDevBundle, 'brio.csp.dev.min.js');
     const seen = new Set();
     const visit = file => {
         if (seen.has(file)) return;
         seen.add(file);
         const source = dist(file);
-        assert.doesNotMatch(source, evalPattern, file);
+        assertNoCompilerCalls(source, file);
         for (const [, imported] of source.matchAll(/(?:from|import)\s*["']\.\/([^"']+)["']/g)) visit(imported);
     };
     visit('csp-entry.js');
     assert.ok(seen.size > 3);
-    assert.match(dist('index.js') + dist('brio.min.js'), /new Function/, 'the standard build keeps its engine');
+    assert.notDeepEqual(compilerCalls(dist('index.js') + dist('brio.min.js')), [],
+        'the standard build keeps its engine');
 });
 
 test('CSP expressions cover the practical grammar', () => {
@@ -284,7 +320,7 @@ test('page markup can use b-ignore, b-cloak, and the router outlet', t => {
 
 test('official add-on scripts run on the CSP core', t => {
     const addons = ['router', 'persistence', 'http', 'inputs', 'observers', 'step'];
-    for (const addon of addons) assert.doesNotMatch(dist(`brio.${addon}.min.js`), evalPattern, addon);
+    for (const addon of addons) assertNoCompilerCalls(dist(`brio.${addon}.min.js`), addon);
     const window = cspWindow(t, '<div id="app"><form-box></form-box></div>', { addons });
     const { brio } = window;
     for (const name of ['createRouter', 'persist', 'http', 'createStepEngine', 'inputsPlugin', 'observersPlugin'])

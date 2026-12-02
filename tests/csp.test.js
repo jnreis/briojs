@@ -2,22 +2,33 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
+import ts from 'typescript';
 import { evaluate, execute, assign } from '@jnreis/briojs/csp';
 
 const dist = name => readFileSync(new URL(`../dist/${name}`, import.meta.url), 'utf8');
 const cspBundle = dist('brio.csp.min.js');
 const cspDevBundle = dist('brio.csp.dev.min.js');
 const evalPattern = /new Function|\bFunction\(|\beval\(/;
+const withoutComments = source => ts.transpileModule(source, {
+    compilerOptions: { target: ts.ScriptTarget.ESNext, removeComments: true },
+}).outputText;
+
+test('CSP compilation scan ignores comments but detects executable constructors', () => {
+    assert.doesNotMatch(withoutComments('/* new Function */ const value = 1;'), evalPattern);
+    for (const source of ['new Function("return 1")', 'Function("return 1")', 'eval("1")', 'new Function']) {
+        assert.match(withoutComments(source), evalPattern);
+    }
+});
 
 test('CSP bundles and the CSP module graph never compile code', () => {
-    assert.doesNotMatch(cspBundle, evalPattern);
-    assert.doesNotMatch(cspDevBundle, evalPattern);
+    assert.doesNotMatch(withoutComments(cspBundle), evalPattern);
+    assert.doesNotMatch(withoutComments(cspDevBundle), evalPattern);
     const seen = new Set();
     const visit = file => {
         if (seen.has(file)) return;
         seen.add(file);
         const source = dist(file);
-        assert.doesNotMatch(source, evalPattern, file);
+        assert.doesNotMatch(withoutComments(source), evalPattern, file);
         for (const [, imported] of source.matchAll(/(?:from|import)\s*["']\.\/([^"']+)["']/g)) visit(imported);
     };
     visit('csp-entry.js');

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Live board scenario</title>
+    <style>
+        [b-cloak] { display: none; }
+        .row-enter-from, .row-leave-to { opacity: 0; transform: translateX(12px); }
+        .row-enter-active, .row-leave-active { transition: opacity 100ms, transform 100ms; }
+        .hidden-panel { min-height: 2rem; }
+        #viewport-sentinel { height: 1px; }
+    </style>
+</head>
+<body>
+<main id="board" b-cloak b-on-resize.document="$data.viewport = $size.width">
+    <h1>Live board</h1>
+    <p>Viewport: <output id="viewport" b-text="$data.viewport"></output></p>
+    <p>Total priority: <output id="total" b-text="$stores.selectedTotal.value"></output></p>
+    <p>Changes: <output id="mutation-count" b-text="$data.mutations"></output></p>
+    <p>Removed: <output id="removed-count" b-text="$data.removed"></output></p>
+    <p>Intersection: <output id="intersection-count" b-text="$data.intersections"></output></p>
+
+    <div id="viewport-sentinel"
+         b-on-enter.once="$data.intersections++"
+         b-on-exit.debounce="$data.exits++"></div>
+
+    <label>Filter
+        <input id="filter" b-model="$data.filter"
+               b-on-attrs="$data.attributes++">
+    </label>
+    <button id="add" b-on-click="$data.add()">Add item</button>
+    <button id="reverse" b-on-click="$data.reverse()">Reverse</button>
+    <button id="complete" b-on-click="$data.completeVisible()">Complete visible</button>
+    <button id="show-hidden" b-on-click="$data.showHidden = !$data.showHidden"
+            b-bind-aria-pressed="$data.showHidden">Toggle hidden</button>
+    <button id="show-detached" b-on-click="$data.showDetached = !$data.showDetached"
+            b-bind-aria-pressed="$data.showDetached">Toggle detached</button>
+
+    <ul id="items"
+        b-on-addednodes.debounce="$data.mutations++"
+        b-on-removednodes="$data.removed++"
+        b-on-text="$data.textChanges++">
+        <li b-for="item in $data.visibleItems()" b-key="$for.item.id"
+            b-bind-data-id="$for.item.id" b-transition="'row'">
+            <live-row b-prop-item="$for.item"
+                      b-on-selected="$data.select($event.detail)"></live-row>
+        </li>
+        <li b-if="$data.filter && !$data.visibleItems().length" id="empty">No matches</li>
+    </ul>
+
+    <section class="hidden-panel" b-if.hide="$data.showHidden">
+        <label>Hidden draft <input id="hidden-draft" b-model="$data.hiddenDraft"></label>
+    </section>
+    <section class="hidden-panel" b-if.detach="$data.showDetached">
+        <label>Detached draft <input id="detached-draft" b-model="$data.detachedDraft"></label>
+    </section>
+
+    <feed-card></feed-card>
+    <p id="effect-runs" b-effect="$data.recordEffect()"></p>
+    <script b-script>($context) => {
+        const pulse = () => { $context.$stores.pulse.value++; };
+        window.addEventListener('focus', pulse);
+        $context.onCleanup(() => window.removeEventListener('focus', pulse));
+    }</script>
+</main>
+<script src="/dist/brio.min.js"></script>
+<script src="/dist/brio.observers.min.js"></script>
+<script src="./board.js"></script>
+</body>
+</html>

@@ -40,6 +40,7 @@ Never add a second lockfile.
 | One Node test after building | `node --test tests/<file>.test.js` |
 | All Node tests (builds first) | `npm test` |
 | Lab browser tests | `npm run test:playground` |
+| Real-world browser scenarios | `npm run test:scenarios` |
 | Website | `npm run site:build && node site/scripts/check.mjs && npm run test:site` |
 | Astro integration | `npm run test:astro` |
 | Strict-CSP bundles in Chromium | `npm run test:csp` |

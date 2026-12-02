@@ -130,8 +130,9 @@ For a focused check, build once and run `node --test path/to/test.js`.
 
 The `Framework CI` workflow runs type checks and Node tests on Node 22 and 24,
 plus the Lab, Astro, and strict-CSP Chromium suites on Node 22, for pushes to `main` and pull
-requests. Website checks run in the `Website` workflow on every pull request,
-and on pushes to `main` that change the site, which also deploy it.
+requests. The `Website` workflow reports its required check on every pull
+request, but skips installs and the site build when the changed paths are
+unrelated. Site-relevant pushes to `main` still build and deploy it.
 
 `main` only accepts pull requests. Rulesets require `Runtime (Node 22)`,
 `Runtime (Node 24)`, `Lab and Astro (Chromium)`, and `Website build` to pass,
@@ -228,9 +229,12 @@ public-directory index pages from trailing-slash URLs.
 
 ### GitHub Pages and briojs.com
 
-The `Website` workflow validates site-relevant pull requests. On relevant
-changes to `main`, or a manual run on `main`, it builds and tests before
-deploying `site/dist` with the official Pages actions. It does not publish npm.
+The `Website` workflow always reports the required `Website build` check on pull
+requests. It compares the PR base and head and runs the full build only for
+site-relevant paths; unrelated PRs complete after checkout and diffing. On
+site-relevant changes to `main`, or a manual run on `main`, it builds and tests
+before deploying `site/dist` with the official Pages actions. It does not
+publish npm.
 The canonical site URL is the domain root, not `/briojs/`.
 
 One-time setup (requires repository/domain owner access):

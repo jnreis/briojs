@@ -3,22 +3,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths:
-      - 'site/**'
-      - 'src/**'
-      - 'scripts/build.js'
-      - 'vite.config.*'
-      - 'tsconfig.json'
-      - 'tests/apps/**'
-      - 'tests/site/**'
-      - 'tests/site-content.test.js'
-      - 'DOCUMENTATION.md'
-      - 'CHANGELOG.md'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - '.github/workflows/site.yml'
-  # Every PR runs the build so it can be a required check.
+  # Every PR produces the required check; the build steps run only when needed.
   pull_request:
   workflow_dispatch:
 
@@ -33,29 +18,53 @@ jobs:
   build:
     name: Website build
     runs-on: ubuntu-latest
+    outputs:
+      site_changed: ${{ steps.changes.outputs.site_changed }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Detect website changes
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "site_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            node scripts/site-changes.mjs "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          fi
       - uses: pnpm/action-setup@v6
+        if: steps.changes.outputs.site_changed == 'true'
         with:
           version: 10.28.2
       - uses: actions/setup-node@v7
+        if: steps.changes.outputs.site_changed == 'true'
         with:
           node-version: '22'
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - if: steps.changes.outputs.site_changed == 'true'
+        run: pnpm install --frozen-lockfile
       # ubuntu-latest already has Chromium's system libraries. Skipping
       # --with-deps avoids the Ubuntu mirror, which sometimes takes 10+ minutes.
-      - run: pnpm exec playwright install chromium
-      - run: pnpm run site:build
-      - run: node --test tests/site-content.test.js
-      - run: node site/scripts/check.mjs
-      - run: pnpm run test:site
+      - if: steps.changes.outputs.site_changed == 'true'
+        run: pnpm exec playwright install chromium
+      - if: steps.changes.outputs.site_changed == 'true'
+        run: pnpm run site:build
+      - if: steps.changes.outputs.site_changed == 'true'
+        run: node --test tests/site-content.test.js
+      - if: steps.changes.outputs.site_changed == 'true'
+        run: node site/scripts/check.mjs
+      - if: steps.changes.outputs.site_changed == 'true'
+        run: pnpm run test:site
       - uses: actions/upload-pages-artifact@v5
+        if: steps.changes.outputs.site_changed == 'true'
         with:
           path: site/dist
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: needs.build.outputs.site_changed == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:

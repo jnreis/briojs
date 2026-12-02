@@ -111,6 +111,7 @@ npm run typecheck
 npm test
 npm run test:astro
 npm run test:playground
+npm run test:scenarios
 npm run test:csp
 ```
 
@@ -120,6 +121,9 @@ builds its fixture and exercises real browser navigation with Playwright.
 The playground suite checks the shared theme on every manual page and app,
 plus keyed identity, workbench state and mutation traces, catalog navigation,
 preference persistence, and mobile layout.
+The scenario suite runs composed browser workflows for authenticated routing,
+forms and HTTP, keyed live boards and observers, dynamic insertion and cleanup,
+and standard, development, and CSP delivery.
 The CSP suite loads the CSP bundles in Chromium under a strict
 `script-src 'self'` policy and fails on any violation.
 For a focused check, build once and run `node --test path/to/test.js`.

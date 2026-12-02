@@ -1,5 +1,1 @@
-import { c } from "./router-entry-DxvtTMsd.js";
-export {
-  c as createRouter
-};
-//# sourceMappingURL=router-entry.js.map
+export { t as createRouter } from "./router-DTxc9-re.js";

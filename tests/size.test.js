@@ -23,6 +23,11 @@ test('size graphs follow imports/reexports once even through cycles and shared e
     assert.ok(size.brotli < size.raw);
 });
 
+test('reactivity subpath avoids importing the main app entry', () => {
+    const graph = staticGraph([resolve('dist/reactivity.js')]);
+    assert.equal([...graph.keys()].some(path => path === resolve('dist/index.js')), false);
+});
+
 test('minified npm consumers tree-shake main exports as effectively as their utility subpaths', async () => {
     for (const [entry, symbols] of [['reactivity', ['signal', 'effect']], ['http', ['http']], ['inputs', ['validate']]]) {
         const main = await consumerSize([['main', symbols]]);

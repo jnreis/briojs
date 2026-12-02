@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Operations workspace scenario</title>
+    <style>
+        [b-cloak] { display: none; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; transform: translateY(4px); }
+        .fade-enter-active, .fade-leave-active { transition: opacity 120ms, transform 120ms; }
+        nav { display: flex; gap: 1rem; }
+        form { display: grid; gap: .5rem; max-width: 26rem; }
+        output, .error { display: block; }
+        #workspace-dialog { padding: 1.25rem; }
+    </style>
+</head>
+<body>
+<main id="workspace" b-cloak b-provide="{ theme: $stores.session.theme }"
+      b-on-keydown.window.esc="$data.closeMenu()">
+    <header>
+        <nav aria-label="Workspace">
+            <a href="#/">Home</a>
+            <a href="#/setup">New team</a>
+            <a href="#/accounts/42?tab=profile">Account</a>
+        </nav>
+        <button id="menu-toggle" b-on-click.self="$data.menuOpen = !$data.menuOpen"
+                b-bind-aria-expanded="$data.menuOpen">Account menu</button>
+        <menu id="account-menu" b-if="$data.menuOpen"
+              b-on-click.outside="$data.menuOpen = false">
+            <button b-on-click="$stores.session.theme = $stores.session.theme === 'light' ? 'dark' : 'light'">
+                Switch theme
+            </button>
+        </menu>
+        <span id="session-user" b-text="$stores.session.user ?? 'Signed out'"></span>
+        <span id="theme" b-text="$provided.theme"></span>
+    </header>
+    <section aria-label="Route content" b-router-outlet></section>
+    <dialog id="workspace-dialog" b-if="$data.dialogOpen" b-transition="'fade'" open>
+        <section b-id="['dialogHeading']">
+            <h2 b-bind-id="$id.dialogHeading">Workspace notice</h2>
+            <p b-text="$data.notice"></p>
+            <button b-on-click="$data.dialogOpen = false">Close</button>
+        </section>
+    </dialog>
+</main>
+<script src="/dist/brio.min.js"></script>
+<script src="/dist/brio.router.min.js"></script>
+<script src="/dist/brio.inputs.min.js"></script>
+<script src="/dist/brio.http.min.js"></script>
+<script src="/dist/brio.step.min.js"></script>
+<script src="/dist/brio.persistence.min.js"></script>
+<script src="./workspace.js"></script>
+</body>
+</html>

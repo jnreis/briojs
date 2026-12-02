@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Ownership scenario</title>
+    <style>[b-cloak] { display: none; }</style>
+</head>
+<body>
+<main id="primary" b-cloak>
+    <h1>Progressive workspace</h1>
+    <p id="helper-value" b-track="$data.count" b-text="$upper($data.label)"></p>
+    <button id="increment" b-on-click="$data.count++">Increment</button>
+    <button id="insert-context"
+            b-on-click="$insert('#insert-zone', 'append', '&lt;button class=&quot;inserted&quot; b-on-click=&quot;$data.count++&quot;&gt;Inserted&lt;/button&gt;')">
+        Insert from HTML
+    </button>
+    <div id="insert-zone"></div>
+
+    <div id="external-widget" b-ignore>
+        <button>External button</button>
+        <span b-text="$data.label">server-owned</span>
+    </div>
+
+    <template b-if="$data.showTemplate" b-template>
+        <p id="template-child">Template child</p>
+    </template>
+
+    <section id="inert-html" b-html="$data.inert"></section>
+    <section id="trusted-html" b-html.hydrate="$data.trusted"></section>
+
+    <script b-script>({ $data, onCleanup }) => {
+        const onPulse = () => { $data.scriptPulses++; };
+        window.addEventListener('ownership:pulse', onPulse);
+        onCleanup(() => window.removeEventListener('ownership:pulse', onPulse));
+    }</script>
+</main>
+
+<aside id="secondary" b-cloak>
+    <span b-ref="secondaryValue" b-text="$data.count"></span>
+    <button id="secondary-focus" b-on-click="$ref.secondaryValue.focus()">Focus secondary value</button>
+</aside>
+
+<script src="/dist/brio.min.js"></script>
+<script src="./ownership.js"></script>
+</body>
+</html>

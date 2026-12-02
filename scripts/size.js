@@ -76,7 +76,8 @@ export async function consumerSize(imports) {
             load(id) { if (id === '\0brio-size') return source; },
         }],
         build: {
-            write: false, emptyOutDir: false, minify: 'esbuild', target: 'modules',
+            write: false, emptyOutDir: false, minify: 'esbuild',
+            target: 'es2020',
             sourcemap: false, reportCompressedSize: false,
             rollupOptions: { input: 'virtual:brio-size', output: { format: 'es' } },
         },
@@ -132,7 +133,7 @@ export async function measure() {
             node: process.version, vite: viteVersion, typescript: ts.version,
             esbuild: viteRequire('esbuild').version, rollup: viteRequire('rollup').VERSION,
             gzipLevel: 9, brotliQuality: 11,
-            consumerTarget: 'modules', consumerMinifier: 'esbuild',
+            consumerTarget: 'es2020',
             note: 'Compressed ESM graphs sum separately compressed files; consumers are minified application builds. Source maps excluded.',
         },
         browser, esm, consumers,

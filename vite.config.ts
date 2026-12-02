@@ -1,6 +1,8 @@
 import { defineConfig, loadEnv } from 'vite';
-import { name } from './package.json';
+import packageJson from './package.json' with { type: 'json' };
 import { httpFixtures } from './tests/http-fixtures.js';
+
+const { name } = packageJson;
 
 // @ts-ignore
 export default defineConfig(({ mode }) => {

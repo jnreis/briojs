@@ -33,6 +33,17 @@ const compilerCalls = source => {
 const assertNoCompilerCalls = (source, file) =>
     assert.deepEqual(compilerCalls(source), [], `${file} must not compile JavaScript source`);
 
+test('CSP compilation scan ignores comments but detects executable constructors', () => {
+    assert.deepEqual(compilerCalls('/* new Function */ const value = 1;'), []);
+    for (const source of [
+        'new Function("return 1")',
+        'Function("return 1")',
+        'eval("1")',
+        'globalThis.eval("1")',
+        'new globalThis.Function("return 1")',
+    ]) assert.notDeepEqual(compilerCalls(source), [], source);
+});
+
 test('CSP bundles and the CSP module graph never compile code', () => {
     assertNoCompilerCalls(cspBundle, 'brio.csp.min.js');
     assertNoCompilerCalls(cspDevBundle, 'brio.csp.dev.min.js');

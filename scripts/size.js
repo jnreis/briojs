@@ -1,15 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createRequire } from 'node:module';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
+import { version as esbuildVersion } from 'esbuild';
 import ts from 'typescript';
-import { build, version as viteVersion } from 'vite';
+import { build, rolldownVersion, version as viteVersion } from 'vite';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = resolve(root, 'dist');
-const require = createRequire(import.meta.url);
-const viteRequire = createRequire(require.resolve('vite'));
+const consumerTarget = 'es2020';
 const entries = {
     main: 'index.js', csp: 'csp-entry.js', reactivity: 'reactivity.js', router: 'router-entry.js',
     persistence: 'persistence-entry.js', http: 'http-entry.js',
@@ -76,8 +75,7 @@ export async function consumerSize(imports) {
             load(id) { if (id === '\0brio-size') return source; },
         }],
         build: {
-            write: false, emptyOutDir: false, minify: 'esbuild',
-            target: 'es2020',
+            write: false, emptyOutDir: false, minify: 'esbuild', target: consumerTarget,
             sourcemap: false, reportCompressedSize: false,
             rollupOptions: { input: 'virtual:brio-size', output: { format: 'es' } },
         },
@@ -131,9 +129,9 @@ export async function measure() {
     return {
         settings: {
             node: process.version, vite: viteVersion, typescript: ts.version,
-            esbuild: viteRequire('esbuild').version, rollup: viteRequire('rollup').VERSION,
+            esbuild: esbuildVersion, rolldown: rolldownVersion,
             gzipLevel: 9, brotliQuality: 11,
-            consumerTarget: 'es2020',
+            consumerTarget, consumerMinifier: 'esbuild',
             note: 'Compressed ESM graphs sum separately compressed files; consumers are minified application builds. Source maps excluded.',
         },
         browser, esm, consumers,
